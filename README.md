@@ -31,6 +31,10 @@ The svg adapter adds a couple of optional arguments to the `write_to_string()` f
 size of the rendered image
 >write_to_string(input_otio, **width=2406.0**, **height=1054.0**)
 
+For dense timelines, pass `show_target_urls=False` to hide file and image
+sequence URLs while keeping media references and timing labels visible.
+URLs are shown by default.
+
 # License
 OpenTimelineIO and the "svg" adapter are open source software. 
 Please see the [LICENSE](LICENSE) for details.

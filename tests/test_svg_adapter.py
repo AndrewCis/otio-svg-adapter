@@ -36,6 +36,17 @@ def _svg_equal(e1, e2):
 
 
 class SVGAdapterTest(unittest.TestCase):
+    def test_hide_target_urls(self):
+        timeline = otio.core.deserialize_json_from_file(MEDIA_REF_HANDLING_OTIO_PATH)
+        expected = ET.parse(MEDIA_REF_HANDLING_SVG_PATH).getroot()
+        urls = [child for child in expected if (child.text or "").startswith("file:")]
+        self.assertEqual(len(urls), 4)  # Two image sequences and two movies.
+        for label in urls:
+            expected.remove(label)
+
+        svg = otio.adapters.write_to_string(timeline, "svg", show_target_urls=False)
+        self.assertTrue(_svg_equal(expected, ET.fromstring(svg)))
+
     def test_simple_cut(self):
         self.maxDiff = None
         tmp_path = tempfile.mkstemp(suffix=".svg", text=True)[1]

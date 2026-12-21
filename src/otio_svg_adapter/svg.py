@@ -178,6 +178,7 @@ class SVGWriter:
         arrow_label_margin=5.0,
         font_size=15.0,
         font_family="sans-serif",
+        show_target_urls=True,
     ):
         self.image_width = image_width
         self.image_height = image_height
@@ -187,6 +188,7 @@ class SVGWriter:
         self.font_size = font_size
         self.text_margin = 0.5 * font_size
         self.font_family = font_family
+        self.show_target_urls = show_target_urls
 
         self.all_clips_data = []
         self.trackwise_clip_count = []
@@ -1135,24 +1137,20 @@ def _draw_clip(clip, svg_writer, extra_data=()):
     )
 
     # Draw media reference target url with or without a sequence range
-    url_text = r"Media Unavailable"
-    draw_url = False
     media_ref = clip.media_reference
-
-    if isinstance(media_ref, otio.schema.ImageSequenceReference):
+    if not svg_writer.show_target_urls:
+        url_text = None
+    elif isinstance(media_ref, otio.schema.ImageSequenceReference):
         # Determine target url in linux range format using media ref metadata
         step = media_ref.frame_step
         start = media_ref.start_frame
         end = start + (step * (media_ref.number_of_images_in_sequence() - 1))
         seq_range = f"{'0' * media_ref.frame_zero_padding}{{{start}..{end}..{step}}}"
-        url_text = rf"{media_ref.abstract_target_url(seq_range)}"
-        draw_url = True
+        url_text = media_ref.abstract_target_url(seq_range)
+    else:
+        url_text = getattr(media_ref, "target_url", None)
 
-    elif hasattr(media_ref, "target_url") and media_ref.target_url is not None:
-            url_text = rf"{media_ref.target_url}"
-            draw_url = True
-
-    if draw_url:
+    if url_text is not None:
         url_location = Point(
             media_origin.x + svg_writer.font_size,
             media_origin.y - 2.0 * svg_writer.font_size,
@@ -1380,7 +1378,7 @@ def _draw_collection(collection, svg_writer, extra_data=()):
     pass
 
 
-def convert_otio_to_svg(timeline, width, height):
+def convert_otio_to_svg(timeline, width, height, show_target_urls=True):
     global random_colors_used
 
     svg_writer = SVGWriter(
@@ -1390,6 +1388,7 @@ def convert_otio_to_svg(timeline, width, height):
         image_margin=20.0,
         font_size=15.0,
         arrow_label_margin=5.0,
+        show_target_urls=show_target_urls,
     )
     random_colors_used = []
     random.seed(100)
@@ -1403,5 +1402,7 @@ def convert_otio_to_svg(timeline, width, height):
 # --------------------
 
 
-def write_to_string(input_otio, width=2406.0, height=1054.0):
-    return convert_otio_to_svg(input_otio, width=width, height=height)
+def write_to_string(input_otio, width=2406.0, height=1054.0, show_target_urls=True):
+    return convert_otio_to_svg(
+        input_otio, width=width, height=height, show_target_urls=show_target_urls
+    )
